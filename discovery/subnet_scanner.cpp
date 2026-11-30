@@ -8,8 +8,8 @@
 // Subnet scanner state
 static ScanState scanState = ScanState::IDLE;
 
-static uint8_t currentHost = 1;
-static uint8_t finalHost = 255;
+static uint8_t currentHost = 150;
+static uint8_t finalHost = 160;
 
 static const unsigned long SCAN_INTERVAL = 30000;
 static unsigned long lastScanTime = 0;
