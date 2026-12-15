@@ -1,10 +1,11 @@
 # Import
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Depends
 from pydantic import BaseModel
 from database import Base, engine, SessionLocal
 from models import ScanRecord, Device, ScanDevice, KnownDevice, Alert
 from sqlalchemy import select, func
 from datetime import datetime
+from auth import require_alerts_read
 
 
 
@@ -182,7 +183,7 @@ def get_alerts(limit: int = Query(default=100, ge=1, le=500)):
         ]
     
 
-@app.get("/analytics/alerts-per-device", response_model=list[DeviceAlertStats])
+@app.get("/analytics/alerts-per-device", response_model=list[DeviceAlertStats], dependencies=[Depends(require_alerts_read)])
 def get_alert_statistics():
 
     with SessionLocal() as db:
