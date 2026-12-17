@@ -1,11 +1,13 @@
 # Import
-from fastapi import FastAPI, Query, Depends
+from fastapi import FastAPI, Query, Depends, HTTPException, Response
 from pydantic import BaseModel
 from database import Base, engine, SessionLocal
 from models import ScanRecord, Device, ScanDevice, KnownDevice, Alert
 from sqlalchemy import select, func
 from datetime import datetime
 from auth import require_alerts_read
+import requests
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 
 
@@ -224,6 +226,62 @@ def get_alert_statistics():
 
 
 
+
+
+basic_security = HTTPBasic()
+
+
+@app.post("/auth/token")
+def get_token(
+    response: Response,
+    credentials: HTTPBasicCredentials = Depends(basic_security)
+):
+
+    # Only allow our registered AI client.
+    if credentials.username != "rogue-detector-ai":
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid client"
+        )
+
+    # Ask Keycloak to issue the token.
+    try:
+        keycloak_response = requests.post(
+            "http://127.0.0.1:8080/realms/rogue-detector/protocol/openid-connect/token",
+            auth=(credentials.username, credentials.password),
+            data={
+                "grant_type": "client_credentials",
+                "scope": "alerts:read"
+            },
+            timeout=10
+        )
+    except requests.RequestException:
+        raise HTTPException(
+            status_code=502,
+            detail="Keycloak is unavailable"
+        )
+
+    if keycloak_response.status_code in (400, 401):
+        raise HTTPException(
+            status_code=401,
+            detail="Client credentials or token request rejected"
+        )
+
+    if not keycloak_response.ok:
+        raise HTTPException(
+            status_code=502,
+            detail="Keycloak token request failed"
+        )
+
+    token_data = keycloak_response.json()
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return {
+        "access_token": token_data["access_token"],
+        "token_type": token_data["token_type"],
+        "expires_in": token_data["expires_in"]
+    }
 
 
 
