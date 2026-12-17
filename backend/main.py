@@ -1,4 +1,5 @@
 # Import
+import requests
 from fastapi import FastAPI, Query, Depends, HTTPException, Response
 from pydantic import BaseModel
 from database import Base, engine, SessionLocal
@@ -6,7 +7,6 @@ from models import ScanRecord, Device, ScanDevice, KnownDevice, Alert
 from sqlalchemy import select, func
 from datetime import datetime
 from auth import require_alerts_read
-import requests
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 
