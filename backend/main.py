@@ -43,7 +43,7 @@ class DeviceAlertStats(BaseModel):
 Base.metadata.create_all(bind=engine)
 
 
-@app.post("/scan")
+@app.post("/scan" , dependencies=[Depends(require_scans_write)])
 def receive_scan(scan : Scan):
     # Record the number of devices received from the ESP32 discovery scan
     count = len(scan.devices)
