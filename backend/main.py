@@ -6,7 +6,7 @@ from database import Base, engine, SessionLocal
 from models import ScanRecord, Device, ScanDevice, KnownDevice, Alert
 from sqlalchemy import select, func
 from datetime import datetime
-from auth import require_alerts_read
+from auth import require_alerts_read, require_scans_write
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 

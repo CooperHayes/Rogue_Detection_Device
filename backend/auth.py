@@ -9,7 +9,6 @@ from fastapi.security import (
 
 ISSUER = "http://127.0.0.1:8080/realms/rogue-detector"
 AUDIENCE = "rogue-detector-api"
-CLIENT_ID = "rogue-detector-ai"
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -19,10 +18,7 @@ jwks_client = PyJWKClient(
 )
 
 
-def require_alerts_read(
-    credentials: HTTPAuthorizationCredentials | None =
-        Depends(bearer_scheme)
-):
+def validate_token(credentials, expected_client, required_scope):
 
     if credentials is None:
         raise HTTPException(
@@ -44,19 +40,13 @@ def require_alerts_read(
             options={"require": ["exp", "iss", "aud"]}
         )
 
-    except jwt.PyJWTError:
+    except (jwt.PyJWTError, jwt.PyJWKClientError):
         raise HTTPException(
             status_code=401,
-            detail="Invalid or expired access token"
+            detail="Invalid access token"
         )
 
-    except jwt.PyJWKClientError:
-        raise HTTPException(
-            status_code=401,
-            detail="Unable to validate access token"
-        )
-
-    if payload.get("azp") != CLIENT_ID:
+    if payload.get("azp") != expected_client:
         raise HTTPException(
             status_code=403,
             detail="Unauthorized client"
@@ -64,10 +54,32 @@ def require_alerts_read(
 
     scopes = payload.get("scope", "").split()
 
-    if "alerts:read" not in scopes:
+    if required_scope not in scopes:
         raise HTTPException(
             status_code=403,
             detail="Insufficient permissions"
         )
 
     return payload
+
+
+def require_alerts_read(
+    credentials: HTTPAuthorizationCredentials | None =
+        Depends(bearer_scheme)
+):
+    return validate_token(
+        credentials,
+        expected_client="rogue-detector-ai",
+        required_scope="alerts:read"
+    )
+
+
+def require_scans_write(
+    credentials: HTTPAuthorizationCredentials | None =
+        Depends(bearer_scheme)
+):
+    return validate_token(
+        credentials,
+        expected_client="rogue-detector-esp32",
+        required_scope="scans:write"
+    )
