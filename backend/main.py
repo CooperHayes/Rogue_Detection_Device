@@ -230,6 +230,10 @@ def get_alert_statistics():
 
 basic_security = HTTPBasic()
 
+CLIENT_SCOPES = {
+    "rogue-detector-ai": "alerts:read",
+    "rogue-detector-esp32": "scans:write"
+}
 
 @app.post("/auth/token")
 def get_token(
@@ -237,8 +241,9 @@ def get_token(
     credentials: HTTPBasicCredentials = Depends(basic_security)
 ):
 
+    requested_scope = CLIENT_SCOPES.get(credentials.username)
     # Only allow our registered AI client.
-    if credentials.username != "rogue-detector-ai":
+    if requested_scope is None:
         raise HTTPException(
             status_code=401,
             detail="Invalid client"
@@ -251,7 +256,7 @@ def get_token(
             auth=(credentials.username, credentials.password),
             data={
                 "grant_type": "client_credentials",
-                "scope": "alerts:read"
+                "scope": requested_scope
             },
             timeout=10
         )
