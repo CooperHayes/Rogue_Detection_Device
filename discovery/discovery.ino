@@ -74,14 +74,14 @@ void setup() {
     delay(10000);
 
     setupWiFi();
-    if (WiFi.status() == WL_CONNECTED) {
-        if (testCaddyHttps()) {
-            Serial.println("Caddy HTTPS connection successful!");
-        } 
-        else {
-            Serial.println("Caddy HTTPS connection failed.");
-        }
+    
+    if (testCaddyHttps()) {
+        Serial.println("Caddy HTTPS connection successful!");
+    } 
+    else {
+        Serial.println("Caddy HTTPS connection failed.");
     }
+    
 
     arpResultQueue = xQueueCreate(1 , sizeof(bool));
     if(arpResultQueue == nullptr){
