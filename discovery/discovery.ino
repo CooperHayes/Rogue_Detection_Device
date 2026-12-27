@@ -4,7 +4,7 @@
 #include "Arp_discovery.h"
 #include "backend_client.h"
 #include "subnet_scanner.h"
-
+#include "secrets.h"
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
 #include <time.h>
