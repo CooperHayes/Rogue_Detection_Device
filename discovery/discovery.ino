@@ -9,6 +9,7 @@
 #include <HTTPClient.h>
 #include <time.h>
 #include "caddy_ca.h"
+#include <WiFi.h>
 
 
 
