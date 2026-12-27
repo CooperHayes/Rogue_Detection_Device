@@ -10,6 +10,7 @@
 #include <time.h>
 #include "caddy_ca.h"
 #include <WiFi.h>
+#include <ArduinoJson.h>
 
 
 
@@ -20,26 +21,44 @@ int discoveredDevicesCount = 0;
 QueueHandle_t arpResultQueue = nullptr;
 QueueHandle_t arpLookupQueue = nullptr;
 
+String accessToken = "";
+unsigned long tokenReceivedAt = 0;
+unsigned long tokenLifetimeMs = 0;
+bool clockReady = false;
 
-bool testCaddyHttps() {
+
+bool synchronizeClock() {
 
     if (WiFi.status() != WL_CONNECTED) {
-        Serial.println("WiFi not connected.");
+        Serial.println("Cannot sync time: WiFi disconnected.");
         return false;
     }
 
-    // Synchronize the ESP32's clock.
-    configTime(0, 0, "pool.ntp.org");
+    // Configure NTP time synchronization in UTC.
+    configTime(0, 0, "pool.ntp.org", "time.google.com");
 
-    int attempts = 0;
+    struct tm timeInfo;
 
-    while (time(nullptr) < 1700000000 && attempts < 20) {
-        delay(500);
-        attempts++;
+    // Wait up to 10 seconds for a valid clock.
+    if (!getLocalTime(&timeInfo, 10000)) {
+        Serial.println("Clock synchronization failed.");
+        return false;
     }
 
-    if (time(nullptr) < 1700000000) {
-        Serial.println("Time synchronization failed.");
+    // Check that the obtained time is plausible.
+    if (timeInfo.tm_year + 1900 < 2025) {
+        Serial.println("System clock is incorrect.");
+        return false;
+    }
+
+    Serial.println("Clock synchronized successfully!");
+    return true;
+}
+
+bool getAccessToken() {
+
+    if (WiFi.status() != WL_CONNECTED) {
+        Serial.println("WiFi not connected.");
         return false;
     }
 
@@ -48,25 +67,64 @@ bool testCaddyHttps() {
 
     HTTPClient https;
 
-   
-    if (!https.begin(client, "https://192.168.0.80/devices")) {
+    if (!https.begin(
+            client,
+            "https://192.168.0.80/auth/token"
+        )) {
         Serial.println("HTTPS initialization failed.");
         return false;
     }
 
-    int responseCode = https.GET();
+    // Set the client credentials using HTTP Basic authentication.
+    https.setAuthorization(
+        OAUTH_CLIENT_ID,
+        OAUTH_CLIENT_SECRET
+    );
 
-    Serial.printf("HTTPS response: %d\n", responseCode);
+    // Send the token request.
+    int responseCode = https.POST("");
 
-    if (responseCode < 0) {
-        Serial.println(https.errorToString(responseCode));
+    Serial.printf("Token response: %d\n", responseCode);
+
+    if (responseCode != 200) {
+        Serial.println("Failed to obtain access token.");
+        https.end();
+        return false;
     }
+
+    // Read the JSON response.
+    String response = https.getString();
 
     https.end();
 
-    return responseCode == 200;
-}
+    JsonDocument doc;
 
+    DeserializationError error =
+        deserializeJson(doc, response);
+
+    if (error) {
+        Serial.println("Failed to parse token JSON.");
+        return false;
+    }
+
+    String newToken = doc["access_token"].as<String>();
+    unsigned long expiresIn =
+        doc["expires_in"].as<unsigned long>();
+
+    if (newToken.isEmpty() || expiresIn <= 30) {
+        Serial.println("Invalid token response.");
+        return false;
+    }
+
+    // Store the access token and its usable lifetime.
+    accessToken = newToken;
+    tokenReceivedAt = millis();
+    tokenLifetimeMs = (expiresIn - 30UL) * 1000UL;
+
+    Serial.println("Access token obtained successfully!");
+
+    return true;
+}
 
 
 
@@ -76,11 +134,21 @@ void setup() {
 
     setupWiFi();
     
-    if (testCaddyHttps()) {
-        Serial.println("Caddy HTTPS connection successful!");
-    } 
+    if (WiFi.status() == WL_CONNECTED) {
+        clockReady = synchronizeClock();
+
+        if (clockReady) {
+            if (getAccessToken()) {
+                Serial.println("ESP32 OAuth authentication successful.");
+            } 
+            else{
+                Serial.println("ESP32 OAuth authentication failed.");
+            }
+        }
+    }
+    
     else {
-        Serial.println("Caddy HTTPS connection failed.");
+        Serial.println("WiFi connection failed.");
     }
     
 
