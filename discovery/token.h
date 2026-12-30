@@ -15,5 +15,5 @@ String getStoredAccessToken();
 bool isAccessTokenValid();
 
 // Retrieve a new access token if a token is empty or expired
-bool ensureAccessToken()
+bool ensureAccessToken();
 
