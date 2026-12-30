@@ -6,6 +6,7 @@
 #include "subnet_scanner.h"
 #include "secrets.h"
 #include <WiFi.h>
+#include "token.h"
 
 
 
@@ -66,7 +67,7 @@ void setup() {
 
 void loop() {
     ensureAccessToken();
-    
+
     processArpResult();
     processLookupResult();
     processSubnetScan();
