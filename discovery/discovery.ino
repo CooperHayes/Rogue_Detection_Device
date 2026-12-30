@@ -5,6 +5,8 @@
 #include "backend_client.h"
 #include "subnet_scanner.h"
 #include "secrets.h"
+#include <WiFi.h>
+
 
 
 
