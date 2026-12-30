@@ -10,3 +10,10 @@ bool getAccessToken();
 
 // Retrieve the stored token for authenticated requests.
 String getStoredAccessToken();
+
+// Check if an access token has expired
+bool isAccessTokenValid();
+
+// Retrieve a new access token if a token is empty or expired
+bool ensureAccessToken()
+

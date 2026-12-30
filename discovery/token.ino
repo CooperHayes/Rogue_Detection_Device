@@ -114,3 +114,20 @@ bool getAccessToken() {
 
     return true;
 }
+
+bool isAccessTokenValid() {
+    if (accessToken.isEmpty() || tokenLifetimeMs == 0) {
+        return false;
+    }
+
+    return (millis() - tokenReceivedAt) < tokenLifetimeMs;
+}
+
+bool ensureAccessToken() {
+    if (isAccessTokenValid()) {
+        return true;
+    }
+
+    return getAccessToken();
+}
+
