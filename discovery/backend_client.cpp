@@ -4,6 +4,11 @@
 
 #include <Arduino.h>
 #include <WiFi.h>
+
+#include "token.h"
+#include "caddy_ca.h"
+
+#include <NetworkClientSecure.h>
 #include <HTTPClient.h>
 
 void sendTestScanToBackend() {
@@ -11,6 +16,10 @@ void sendTestScanToBackend() {
         Serial.println("WiFi disconnected.");
         return;
     }
+    if (!ensureAccessToken()) {
+        Serial.println("Cannot submit scan: no valid OAuth token.");
+        return;
+    }   
 
  
     String payload = "{\"devices\":[";
@@ -53,12 +62,14 @@ void sendTestScanToBackend() {
     // Finish construction of the JSON payload
     payload += "]}";
 
-    // Set up the HTTP connection.
-    WiFiClient client;
+    // Set up a HTTPS connection by trusting the Caddy certificate
+    NetworkClientSecure client;
+    client.setCACert(CADDY_ROOT_CA);
+
     HTTPClient http;
 
     String serverURL =
-        String("http://") + LINUX_VM_IP + ":8000/scan";
+        String("https://") + LINUX_VM_IP + "/scan";
 
     if (!http.begin(client, serverURL)) {
         Serial.println("Failed to initialize HTTP request.");
@@ -66,7 +77,12 @@ void sendTestScanToBackend() {
     }
 
     http.setTimeout(5000);
+    // Add headers to request
     http.addHeader("Content-Type", "application/json");
+    http.addHeader(
+        "Authorization",
+        "Bearer " + getStoredAccessToken()
+    );
 
     Serial.println("Sending JSON:");
     Serial.println(payload);
