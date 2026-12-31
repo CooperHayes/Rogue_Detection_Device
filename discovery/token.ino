@@ -115,6 +115,10 @@ bool getAccessToken() {
     return true;
 }
 
+String getStoredAccessToken() {
+    return accessToken;
+}
+
 bool isAccessTokenValid() {
     if (accessToken.isEmpty() || tokenLifetimeMs == 0) {
         return false;
